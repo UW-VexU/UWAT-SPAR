@@ -4,7 +4,9 @@ SPAR turns livestream video of VEX robot matches into multi-robot training data,
 against the official match scores, and combines it with simulation to train robot policies and to
 search for strategies nobody has played yet. The test case is VEX Override (2026 to 2027 season).
 
-- Full technical design: [docs/SPAR_Repo_Spec_V1.md](docs/SPAR_Repo_Spec_V1.md)
+- Full technical design: [docs/SPAR_Repo_Spec_V2.md](docs/SPAR_Repo_Spec_V2.md) (V2, November 26,
+  2026). V1 is kept in [docs/SPAR_Repo_Spec_V1.md](docs/SPAR_Repo_Spec_V1.md)
+- Field calibration plan: [docs/field_calibration.md](docs/field_calibration.md)
 - Research proposal: [docs/SPAR.pdf](docs/SPAR.pdf)
 
 **Status:** early build, with no real match data through it yet. Built and tested on synthetic
@@ -15,6 +17,11 @@ finding the field in real frames, object tracks, one perception run from video t
 learning, most metrics, scrimmage ground truth and rendering.
 [Where things stand](#where-things-stand) lists both, the [build map](#build-map) shows it
 module by module, and [Next steps](#next-steps) lists the most urgent work.
+
+**V2 (November 26, 2026):** ingest and perception now follow the recipe of the vrc.ai Override
+demo: YouTube links with the stream overlay read for match name, teams and scores (no Events
+API), a YOLO26 detector, goal-based field calibration with a projected tile grid, and a QA video
+per match. Section 0 of the V2 spec maps each task below to its V2 version.
 
 ## Quick start
 
@@ -154,7 +161,9 @@ packages/spar-<name>/
 3. **`spar-schema` stays light.** It depends only on Pydantic, PyArrow and PyYAML, and supports
    Python 3.11 and up, so the physics repo and the render environment can install it.
 4. **AGPL and GPL code stays out of the core path.** Ultralytics and BoxMOT go in an optional
-   `baselines` extra. `bpy` is used only in `render/`.
+   `baselines` extra. `bpy` is used only in `render/`. Spec V2 proposes moving Ultralytics into
+   the core path and licensing the repo AGPL-3.0. That is pending Leo's decision, and this rule
+   stands until then.
 5. **Training data cutoff.** Footage recorded after November 30, 2026 may be downloaded but must
    not be processed by any `spar` command until `spar eval seal` has run. Code that cuts, labels
    or otherwise processes footage first calls
@@ -296,25 +305,27 @@ Until they are ported:
 
 ### Next steps
 
-The most urgent work across both task lists, in order. Most of it is about getting real matches
-into the pipeline, since everything after that waits on them. When a step is done, tick its task
-under [Leo's tasks](#leos-tasks) or [Evan's tasks](#evans-tasks) and drop it from this list.
+The most urgent work, in order, following spec V2. Most of it is about getting real matches into
+the pipeline, since everything after that waits on them. When a step is done, tick its task under
+[Leo's tasks](#leos-tasks) or [Evan's tasks](#evans-tasks) and drop it from this list. Section 0 of
+the V2 spec says how each task changes (E8, L19, L20 and L21 are new, and L4 is dropped).
 
 | # | Step | Owner | Why it's urgent |
 |---|---|---|---|
-| 1 | Request VEX Events API access | Leo | The longest wait. L4 needs it, and so do E2 and E3 to switch from hand-typed match times |
-| 2 | Give Evan repo access, and set up the Hugging Face dataset repo | Leo | Evan's PRs need the first, and E4's hand labels go in the second |
-| 3 | **E1.** Stream list and registry tables | Evan | The first step toward real matches. E2 and E3 build on its columns |
-| 4 | **L5.** Review E1 within a day of the PR | Leo | So E2 and E3 don't wait |
-| 5 | **E2 and E3.** Download the streams and cut them into matches | Evan | Gives real matches to label and to run the pipeline on |
-| 6 | Agree the field frame x direction with the physics repo, and measure our robots' top speed and carry | Leo | The episode writer refuses a scene with TODO values, so real Override episodes can't be written until these are filled in |
-| 7 | **E4.** Labeling guide and 200 hand-labeled frames, agreeing with Leo how Pin colors and Cup direction are labeled | Evan | The biggest task. The detector (E5, E7) learns from these labels, and L15c reads the same attributes |
-| 8 | **L18.** Finding the field in real frames | Leo | Every real track needs it, and it can start now on the livestream screenshots in `tests/fixtures/frames/` |
-| 9 | **L15.** Object tracks | Leo | The task state, events and actions read them. Building it on synthetic detections now means it's ready for E7's |
-| 10 | **L17.** `spar perception run`, connecting the perception pieces | Leo | Nothing turns a real match into `tracks.parquet` until it exists. A stand-in detector lets it be built before E7 |
-| 11 | Order AprilTags, and ask the team for the robot log format, the Push Back MARL pipeline, the experiment tracker and the CAD meshes | Leo | Waits on people outside the repo. Scrimmage ground truth and rendering need them |
+| 1 | Decide on YOLO26 and AGPL-3.0 (rule 4), or keep Apache-2.0 with RF-DETR | Leo | Decides the detector E7 trains |
+| 2 | List YouTube links for 2 to 3 events with fixed-camera streams, including the REC Foundation event in `tests/fixtures/frames/` and a VEX U event if one exists | Leo | Every later step waits on real matches |
+| 3 | Give Evan repo access, and set up the Hugging Face dataset repo | Leo | Evan's PRs need the first, and E4's labels go in the second |
+| 4 | **E1 and E2.** Source lists and download from YouTube | Evan | The first step toward real matches |
+| 5 | **E8 and E3.** Overlay reader (one layout file per producer) and the overlay-driven cut | Evan | Match times, teams and scores come from the overlay now. The fixture event uses an REC Foundation overlay, not the standard Tournament Manager one |
+| 6 | **E4.** Labeling setup, then box labels (robots, plates, goals, Toggles) and goal crops | Evan | YOLO26 trains at about 150 frames, then labeling continues where it fails |
+| 7 | **L18 step 1.** Click calibration and the grid overlay on the 5 screenshots in `tests/fixtures/frames/` | Leo | No ML needed. Gives the first QA overlays and the ground truth for the automatic fit. See [docs/field_calibration.md](docs/field_calibration.md) |
+| 8 | **L20.** `spar-viz` grid overlay and 2D field view, built on synthetic episodes | Leo or Evan | Ready for the first real match |
+| 9 | **L18 steps 2 and 3.** Goal-based automatic fit, then line refinement | Leo | Calibrates every frame without clicks |
+| 10 | **E7 and L17.** Train YOLO26 and run one match end to end with a QA video | Evan, Leo | Reel parity on 20 matches by December 13 is the gate the rest waits on |
+| 11 | **L19.** Goal and Toggle readers, summary task state, score check against the overlay | Leo | Turns tracks into scored episodes |
+| 12 | Agree the field frame x direction with the physics repo, measure our robots' top speed and carry, and order AprilTags | Leo | The episode writer refuses a scene with TODO values, and scrimmage ground truth needs the tags |
 
-After these: L4 once API access arrives, E5 and then E7, L14, L16, and E6 if there's time.
+After these: L21 (`spar grab`), grabbing every pre-cutoff match, L14, L16, and rendering.
 
 ### Where things stand
 
@@ -362,18 +373,20 @@ uv run python scripts/build_map.py
 
 ### Milestones
 
-A tentative timeline, from section 12 of the spec. The dates will move. The order won't:
-perception has to work on real matches first, because mining, learning and the sealed candidate
-list all wait on it.
+A tentative timeline, from section 11 of spec V2. The first plan's November milestones passed with
+no real match in the pipeline, so this one restarts on November 30, 2026 and keeps the deadline.
+The order still holds: perception has to work on real matches first, because mining, learning and
+the sealed candidate list all wait on it.
 
 | Milestone | Date | Done when |
 |---|---|---|
-| Foundations | Nov 8, 2026 | Workspace builds in CI. Override `scene.yaml` loads. Registry and match counts by program exist. 20 matches cut |
-| Perception | Nov 29, 2026 | Student detector and tracker run on a full match. Field tracks written with covariance. First error numbers on scrimmage footage |
 | Training data cutoff | Nov 30, 2026 | Later footage is downloaded but not processed until the candidate list is sealed |
-| Rendering | Dec 6, 2026 | Rendered matches with the stream look go through the main pipeline. Per-stage render error reported |
-| Scrimmage ground truth | Dec 13, 2026 | At least one session of synced side-camera, overhead and robot log data |
-| Mining | Dec 20, 2026 | Episodes for all pre-cutoff streamed matches, score check pass rates, strategy codes, coder study on 50 matches |
+| Grab | Dec 6, 2026 | Source lists for at least 2 events. 20 matches cut from the overlay with no typed times. Overlay read rates reported |
+| Reel parity | Dec 13, 2026 | YOLO26 trained. Goal-based calibration and tracking on the 20 matches. A QA video for each, with the grid on the tape and walls and the robots followed in the 2D view |
+| Field state | Dec 20, 2026 | Goal and Toggle readers. Score check against the overlay on the 20 matches. Events and strategy codes. Coder study started |
+| Scrimmage ground truth | Dec 20, 2026 | One scrimmage session through the pipeline with overhead tracks, if the team can meet before the break |
+| Mining | Dec 23, 2026 | Every streamed pre-cutoff match grabbed. Counts by program. Score check pass rates |
+| Rendering | Jan 3, 2027 | Rendered matches go through the main pipeline, with per-stage render error |
 | Search | Jan 10, 2027 | Plan-level sim fitted, cloned styles, multi-run search, exploiters done. Candidate list sealed |
 | Tests | Jan 24, 2027 | Novelty test on post-cutoff events, scrimmage tests, VEX U autonomous tests, Push Back retrospective |
 | Submission | Feb 1, 2027 | Paper submitted to Autonomous Robots, Synthetic Data for Robot Learning collection |
