@@ -71,6 +71,9 @@ class FieldSpec(_Spec):
     size_m: tuple[float, float]
     frame: FrameSpec
     landmarks: str  # file in the scene folder
+    # Floor tile size; tile seams run on multiples of it from the field center. Used to draw the
+    # grid that checks calibration.
+    tile_m: float | None = None
     regions: dict[str, Any] = {}  # polygons in the field frame
 
 

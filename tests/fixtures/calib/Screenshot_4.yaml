@@ -1,0 +1,46 @@
+schema_version: 0.1.0
+stream_id: rec-fixture
+scene: override
+frame: Screenshot_4.jpg
+image_size: [1915, 888]
+clicks:
+  midfield_red: [766.0, 478.0]
+  midfield_near: [997.0, 606.0]
+  midfield_blue: [1224.0, 484.0]
+  midfield_red_far: [888.0, 428.0]
+  midfield_blue_far: [1102.0, 430.0]
+  midfield_red_near: [870.0, 540.0]
+  goal_M: [995.0, 480.0]
+  goal_R1: [589.0, 378.0]
+  goal_B4: [810.0, 309.0]
+  goal_B3: [1170.0, 309.0]
+  goal_R2: [455.0, 600.0]
+  goal_R3: [680.0, 784.0]
+  goal_R4: [1333.0, 791.0]
+  goal_B1: [1541.0, 607.0]
+held_out:
+- goal_M
+- goal_R3
+- goal_B3
+fit:
+  H: [0.007178850670501524, -0.00021898738062766933, -7.037387724481665, 0.0001424377006685654, -0.01528762024613556,
+    7.180233436349741, -4.6594659528078995e-05, 0.003797288541873321, 1.0]
+  rms_px: 2.619671212150252
+  error_px:
+    midfield_red: 2.64
+    midfield_near: 1.83
+    midfield_blue: 3.38
+    midfield_red_far: 2.31
+    midfield_blue_far: 1.25
+    midfield_red_near: 4.01
+    goal_M: 1.06
+    goal_R1: 2.58
+    goal_B4: 1.78
+    goal_B3: 4.96
+    goal_R2: 1.58
+    goal_R3: 4.88
+    goal_R4: 0.86
+    goal_B1: 4.2
+  rejected: []
+note: Landmarks read off zoomed crops of this frame, one by one. Click again with spar perception calib-click
+  at a real screen to confirm.

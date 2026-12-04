@@ -1,0 +1,42 @@
+schema_version: 0.1.0
+stream_id: rec-fixture
+scene: override
+frame: Screenshot_2.jpg
+image_size: [1912, 912]
+clicks:
+  midfield_red: [769.0, 531.0]
+  midfield_near: [1000.0, 659.0]
+  midfield_blue: [1227.0, 537.0]
+  midfield_red_far: [891.0, 481.0]
+  midfield_red_near: [873.0, 593.0]
+  goal_M: [998.0, 533.0]
+  goal_R1: [592.0, 431.0]
+  goal_B4: [813.0, 362.0]
+  goal_B3: [1173.0, 362.0]
+  goal_R2: [458.0, 653.0]
+  goal_R4: [1336.0, 844.0]
+  goal_B1: [1544.0, 660.0]
+held_out:
+- midfield_red_far
+- goal_M
+- goal_B4
+fit:
+  H: [0.008866078131262504, -0.00023746520001292584, -8.7205846815355, 0.00014130426244933765, -0.018770311108580285,
+    9.828307676131669, -3.670670565668381e-05, 0.004641089717963009, 1.0]
+  rms_px: 2.9139482164718724
+  error_px:
+    midfield_red: 3.01
+    midfield_near: 1.3
+    midfield_blue: 4.64
+    midfield_red_far: 2.76
+    midfield_red_near: 4.08
+    goal_M: 1.89
+    goal_R1: 1.89
+    goal_B4: 1.96
+    goal_B3: 2.2
+    goal_R2: 2.3
+    goal_R4: 1.48
+    goal_B1: 3.4
+  rejected: []
+note: Landmarks read off zoomed crops of this frame. Starting points came from Screenshot_4 shifted by
+  image registration (same camera), then each was checked against the frame and hidden ones were dropped.

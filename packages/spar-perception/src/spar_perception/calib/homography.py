@@ -29,11 +29,12 @@ def floor_landmarks(
     return {name: (float(p[0]), float(p[1])) for name, p in landmarks.items() if abs(p[2]) <= tol_m}
 
 
-def fit_homography(image_points, field_points, *, ransac_px: float = 3.0) -> HomographyFit:
+def fit_homography(image_points, field_points, *, ransac_px: float | None = 3.0) -> HomographyFit:
     """Fit the image-to-field homography from at least 4 pixel and field point pairs.
 
     RANSAC drops pairs that reproject more than ransac_px pixels away, so one mislabeled landmark
-    does not bend the fit. Raises ValueError with fewer than 4 pairs or no consistent fit.
+    does not bend the fit. ransac_px=None fits all pairs by least squares instead. Raises
+    ValueError with fewer than 4 pairs or no consistent fit.
     """
     image = _points(image_points)
     field = _points(field_points)
@@ -42,10 +43,14 @@ def fit_homography(image_points, field_points, *, ransac_px: float = 3.0) -> Hom
     if len(image) < 4:
         raise ValueError(f"a homography needs at least 4 point pairs, got {len(image)}")
     # Fit field to image, so RANSAC measures its error in pixels, then invert.
-    G, mask = cv2.findHomography(field, image, cv2.RANSAC, ransac_px)
+    if ransac_px is None:
+        G, _ = cv2.findHomography(field, image, 0)
+        inliers = np.ones(len(image), dtype=bool)
+    else:
+        G, mask = cv2.findHomography(field, image, cv2.RANSAC, ransac_px)
+        inliers = None if mask is None else mask.ravel().astype(bool)
     if G is None:
         raise ValueError("no consistent homography for these points")
-    inliers = mask.ravel().astype(bool)
     H = np.linalg.inv(G)
     H /= H[2, 2]
     error = field_to_image(H, field[inliers]) - image[inliers]

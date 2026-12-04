@@ -41,11 +41,12 @@ OWNERS = {
     "spar-learn:bc.py": ("leo", "L16"),
     "spar-perception:run.py": ("leo", "L17"),
     "spar-perception:calib/find_field.py": ("leo", "L18"),
+    "spar-viz:qa_video.py": ("todo", "L20"),
     "render:field.py": ("todo", "E6"),  # a stretch task, so not colored as assigned
     "render:camera.py": ("todo", "E6"),
 }
 STAGES = ["ingest", "perception", "state", "data", "sim", "learn", "eval"]
-PACKAGES = ["spar-schema", *[f"spar-{s}" for s in STAGES], "spar-gt", "render"]
+PACKAGES = ["spar-schema", *[f"spar-{s}" for s in STAGES], "spar-gt", "spar-viz", "render"]
 STATUSES = ["built", "legacy", "leo", "evan", "blocked", "todo"]
 
 COLORS = {
@@ -260,6 +261,15 @@ def diagram(modules: dict[str, list[tuple[str, str, str]]]) -> str:
             package_status(found["render"]),
         ),
         node(
+            700,
+            240,
+            212,
+            "spar-viz",
+            "grid overlay, 2D view, QA video",
+            found["spar-viz"],
+            package_status(found["spar-viz"]),
+        ),
+        node(
             690,
             820,
             232,
@@ -301,6 +311,7 @@ def diagram(modules: dict[str, list[tuple[str, str, str]]]) -> str:
     parts += [
         arrow([(240, 272), (MAIN_X - 2, 272)], "frames, labels", (295, 264), False),
         arrow([(140, 304), (140, 866), (MAIN_X - 2, 866)], "rendered episodes", (245, 858)),
+        arrow([(right, 272), (698, 272)], "episodes", (645, 264)),
         arrow([(right, 500), (698, 500)], "start states", (645, 492)),
         arrow([(720, 526), (720, 724), (right + 2, 724)], "rollouts", (655, 716), faint=True),
         arrow([(right, 752), (760, 752), (760, 528)], "strategies, opponents", (660, 768), False),

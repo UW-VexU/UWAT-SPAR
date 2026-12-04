@@ -10,8 +10,9 @@ search for strategies nobody has played yet. The test case is VEX Override (2026
 - Research proposal: [docs/SPAR.pdf](docs/SPAR.pdf)
 
 **Status:** early build, with no real match data through it yet. Built and tested on synthetic
-data: the shared contract, the Override scene and its scoring, field calibration, tracking and
-heading, the task state, score check, events, actions and strategy codes, the episode catalog and
+data: the shared contract, the Override scene and its scoring, field calibration (including click
+calibration, checked on the five livestream screenshots), tracking and heading, the field grid
+overlay and the top-down field view, the task state, score check, events, actions and strategy codes, the episode catalog and
 start states, the plan-level simulator, and pre-registration. Still to come: ingest, detection,
 finding the field in real frames, object tracks, one perception run from video to tracks,
 learning, most metrics, scrimmage ground truth and rendering.
@@ -81,7 +82,7 @@ uv run ruff check && uv run ruff format --check && uv run pytest
 | `packages/spar-<name>/tests/` | Unit tests for that package. Use tiny synthetic tables built in the test, not real data |
 | `scenes/<game>/tests/` | Tests for that game's scoring rules, with hand-built states. Only these may mention a game |
 | `tests/` | Cross-package and end-to-end tests |
-| `tests/fixtures/` | Small files checked into git. `tests/fixtures/frames/` holds 8 livestream screenshots |
+| `tests/fixtures/` | Small files checked into git. `tests/fixtures/frames/` holds 8 livestream screenshots, and `tests/fixtures/calib/` the landmark clicks for 5 of them |
 
 - Tests must run on a CPU, without `$SPAR_DATA` and without network access, because CI runs on
   CPU-only GitHub runners.
@@ -91,12 +92,14 @@ uv run ruff check && uv run ruff format --check && uv run pytest
 - Covered so far: `tests/test_workspace.py` checks that every package imports and that `spar`
   mounts every command group, and `tests/test_scenes.py` loads every scene. Package tests cover
   `spar-schema` (scene loader, action set, task state, start states, episode format),
-  `spar-perception` (calibration, smoothing, tracking, identity and heading on synthetic
-  cameras), `spar-state` (task state, score check, events, actions, strategy codes), `spar-data`
+  `spar-perception` (calibration, click calibration, smoothing, tracking, identity and heading on
+  synthetic cameras), `spar-state` (task state, score check, events, actions, strategy codes), `spar-data`
   (catalog, start states), `spar-sim` (the environment under `jit` and `vmap`, timing fits, the
-  replay check, the PettingZoo wrapper, the benchmark) and `spar-eval` (sealing and verifying a
-  pre-registration). `scenes/override/tests/` covers every scoring rule in NumPy and JAX, and the
-  Override plugins on synthetic matches, including a replay that reproduces a match's score. A
+  replay check, the PettingZoo wrapper, the benchmark), `spar-eval` (sealing and verifying a
+  pre-registration) and `spar-viz` (the field drawing, the projected grid, the 2D view).
+  `scenes/override/tests/` covers every scoring rule in NumPy and JAX, the Override plugins on
+  synthetic matches, including a replay that reproduces a match's score, and click calibration on
+  the five livestream screenshots, with the error on held-out landmarks. A
   package with no tests prints `no tests ran`.
 - Package tests that need a scene use a small made-up one, like
   `packages/spar-schema/tests/fixtures/toy_scene/`, so they don't depend on a real game.
@@ -133,6 +136,7 @@ The pipeline runs top to bottom. Each stage reads the previous stage's files and
 | `spar-sim` | `spar sim` | Fast plan-level simulator in JAX | 6.7 |
 | `spar-learn` | `spar learn` | Behavior cloning, multi-agent RL, multi-run strategy search | 6.8 |
 | `spar-eval` | `spar eval` | Metrics, statistics, sealing the candidate list | 6.9 |
+| `spar-viz` | `spar viz` | QA drawings: the field grid over a stream frame, the top-down field view, QA videos. Reads scenes, calibration files and episodes only | V2 6.5 |
 | `spar-cli` | `spar` | Mounts every package's commands under one `spar` command | 4 |
 
 ### Inside a package
@@ -256,18 +260,20 @@ also has a `# Planned` comment listing its own.
 The commands planned in the spec. Working now: `spar eval seal`, `verify` and `cutoff`;
 `spar data catalog` and `start-states`; `spar sim fit`, `replay` and `bench`; and `spar state run`
 on one episode folder, which writes the score check, `state.parquet`, `events.parquet`,
-`actions.parquet` and `strategy.json` (the spec's `--event` form needs the catalog). The rest are
+`actions.parquet` and `strategy.json` (the spec's `--event` form needs the catalog);
+`spar perception calib-click` and `calib-fit`; and `spar viz overlay` and `field`. The rest are
 not written yet:
 
 ```bash
 spar ingest      events, matches, streams, download, cut, count
-spar perception  autolabel, review, train-detector, run
+spar perception  calib-click, calib-fit, autolabel, review, train-detector, run
 spar state       run
 spar data        catalog, start-states, convert, publish
 spar gt          build
 spar sim         fit, replay, bench
 spar learn       bc, search, exploit, export
 spar eval        seal, verify, novelty, report
+spar viz         overlay, field, episode, event
 ```
 
 Section 7 of the spec shows a full run from match records to the sealed candidate list.
@@ -318,8 +324,7 @@ the V2 spec says how each task changes (E8, L19, L20 and L21 are new, and L4 is 
 | 4 | **E1 and E2.** Source lists and download from YouTube | Evan | The first step toward real matches |
 | 5 | **E8 and E3.** Overlay reader (one layout file per producer) and the overlay-driven cut | Evan | Match times, teams and scores come from the overlay now. The fixture event uses an REC Foundation overlay, not the standard Tournament Manager one |
 | 6 | **E4.** Labeling setup, then box labels (robots, plates, goals, Toggles) and goal crops | Evan | YOLO26 trains at about 150 frames, then labeling continues where it fails |
-| 7 | **L18 step 1.** Click calibration and the grid overlay on the 5 screenshots in `tests/fixtures/frames/` | Leo | No ML needed. Gives the first QA overlays and the ground truth for the automatic fit. See [docs/field_calibration.md](docs/field_calibration.md) |
-| 8 | **L20.** `spar-viz` grid overlay and 2D field view, built on synthetic episodes | Leo or Evan | Ready for the first real match |
+| 8 | **L20, the rest.** The QA video: the stream with the grid and robot boxes beside the 2D view, with the timer and both scores (`qa_video.py`, `spar viz episode`). The grid overlay and 2D view are done | Leo or Evan | Ready for the first real match |
 | 9 | **L18 steps 2 and 3.** Goal-based automatic fit, then line refinement | Leo | Calibrates every frame without clicks |
 | 10 | **E7 and L17.** Train YOLO26 and run one match end to end with a QA video | Evan, Leo | Reel parity on 20 matches by December 13 is the gate the rest waits on |
 | 11 | **L19.** Goal and Toggle readers, summary task state, score check against the overlay | Leo | Turns tracks into scored episodes |
@@ -335,11 +340,12 @@ Built and tested on synthetic data. No real matches have gone through the pipeli
 |---|---|
 | `spar-schema` | Scene loading, episode tables, reader and writer, task state, start states, the plan-level action set, the training data cutoff check |
 | Override scene | Field geometry and rules from manual v2.1, scoring, and plugins for task state, events, strategy codes, actions and the simulator |
-| `spar-perception` | Field calibration, track smoothing (Kalman filter and RTS smoother), tracking (ByteTrack), identity, heading |
+| `spar-perception` | Field calibration, click calibration (`spar perception calib-click`, `calib-fit`), track smoothing (Kalman filter and RTS smoother), tracking (ByteTrack), identity, heading |
 | `spar-state` | Task state and score check, events, plan-level actions, strategy codes (`spar state run`) |
 | `spar-data` | Episode catalog and start states (`spar data catalog`, `start-states`) |
 | `spar-sim` | The JAX plan-level simulator, timing fits, the replay check, the throughput benchmark, the PettingZoo wrapper, the replay plot (`spar sim fit`, `replay`, `bench`) |
 | `spar-eval` | Sealing and verifying the pre-registration (`spar eval seal`, `verify`, `cutoff`) |
+| `spar-viz` | The field grid drawn over a frame through its homography (`spar viz overlay`), the top-down field view of an episode as an image or video (`spar viz field`) |
 
 Still to do:
 
@@ -351,6 +357,7 @@ Still to do:
 | `spar-data` | Exports to LeRobot, PettingZoo, RLDS and OG-MARL, and publishing (`convert/`, `publish.py`) | Episodes worth exporting |
 | `spar-learn` | Behavior cloning (L16); multi-agent RL, the opponent pool, the strategy search and its archive, exploiters, export | Mined episodes for real styles; L16 starts on synthetic ones |
 | `spar-eval` | Statistics, score check sensitivity and the simulator's score error (L14); detection, tracking, position and outcome metrics, the novelty test, the report | Real data for the numbers; L14 can start now |
+| `spar-viz` | The QA video, the stream and 2D view side by side (`qa_video.py`, `spar viz episode` and `event`, L20). Robot boxes and goal readings on the overlay | A detector, and an episode from a real match |
 | `spar-gt` | Scrimmage ground truth: AprilTags, overhead camera calibration, robot logs, sync | Tags, the camera mount and the robot log format |
 | `render/` | The Blender field, cameras, animation and labels (E6, stretch) | Team CAD meshes and the renderer decision |
 | `spar-sim` | Maybe later: drives that go around Goals and other field elements. Shortest-path distances to every destination, worked out once per field on a grid, would replace straight line × detour ratio, and robots would follow those paths mid-drive. Still table lookups, so JAX speed stays | Only if `spar sim replay --sampled` on real matches shows drive times or Midfield counts are off |
@@ -568,11 +575,14 @@ Code:
         off-screen or behind a robot. Match the crossings to `scenes/override/landmarks.yaml` and
         fit with `fit_homography`. Only floor-level points go in the fit: the top of the wall is
         29 cm higher, a different plane, and would bend it
-  - [ ] **L18b. Fallback:** when the fit fails or its error is high, someone clicks 4 or more
+  - [x] **L18b. Fallback:** when the fit fails or its error is high, someone clicks 4 or more
         floor landmarks once per stream, and the same points are used for the whole stream.
         Livestream cameras barely move, and the smoothing absorbs small bumps
+        (`calib/clicks.py`, `spar perception calib-click`)
   - [ ] **L18c. Check:** the reprojection error against hand-marked landmarks, on the 8
-        livestream screenshots in `tests/fixtures/frames/` and on E4's frames
+        livestream screenshots in `tests/fixtures/frames/` and on E4's frames. Done for the five
+        stream screenshots (`tests/fixtures/calib/`, `scenes/override/tests/test_calibration.py`);
+        E4's frames still to do
 
   Done when the field is found automatically in most of those frames, each with its error
   reported, and the rest fall back to clicks. A learned landmark model (`calib/landmarks.py`)

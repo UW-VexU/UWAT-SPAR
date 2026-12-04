@@ -17,6 +17,7 @@ field:
   size_m: [3.5664, 3.5664]          # inside the Field Perimeter, wall to wall (nominally 12 ft)
   frame: {origin: field_center, x_axis: TODO_confirm_toward_blue_station}
   landmarks: landmarks.yaml         # named points for calibration
+  tile_m: 0.6096                    # 2 ft foam tiles; seams on multiples of this from the center
   regions:                          # polygons in the field frame, as [x, y] corners
     # The Midfield is bounded by the inner edges of its white tape square. These corners are on
     # the tape centerline, which follows the tile seams, so the true region is about half a tape

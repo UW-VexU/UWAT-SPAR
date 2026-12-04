@@ -1,0 +1,19 @@
+[project]
+name = "spar-viz"
+version = "0.1.0"
+description = "QA drawings: the field grid over the stream, the top-down field view, QA videos"
+requires-python = ">=3.12"
+dependencies = [
+    "numpy>=2.5.4",
+    "opencv-python-headless>=5.0.0.93",
+    "pyarrow",
+    "spar-schema",
+    "typer>=0.12",
+]
+
+[tool.uv.sources]
+spar-schema = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.11,<0.14"]
+build-backend = "uv_build"
