@@ -5,6 +5,12 @@ Public API only.
 """
 
 from spar_schema.actions import Action, ActionArg, ActionSet, action_set
+from spar_schema.calibration import (
+    ClickCalibration,
+    ClickFit,
+    read_calibration,
+    write_calibration,
+)
 from spar_schema.episode import (
     ACTIONS_SCHEMA,
     EVENTS_SCHEMA,
@@ -58,6 +64,8 @@ __all__ = [
     "Action",
     "ActionArg",
     "ActionSet",
+    "ClickCalibration",
+    "ClickFit",
     "CutoffError",
     "CutoffPolicy",
     "EpisodeKind",
@@ -91,9 +99,11 @@ __all__ = [
     "action_set",
     "check_compatible",
     "load_scene",
+    "read_calibration",
     "read_start_states",
     "read_table",
     "require_processable",
     "validate_table",
+    "write_calibration",
     "write_start_states",
 ]

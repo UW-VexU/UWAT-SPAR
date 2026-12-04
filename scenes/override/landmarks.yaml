@@ -17,6 +17,13 @@ landmarks:
   midfield_blue: [0.5981, 0.0, 0.0]
   midfield_far: [0.0, 0.5981, 0.0]
   midfield_near: [0.0, -0.5981, 0.0]
+  # Where the diagonal tape lines from the corners meet the Midfield tape, halfway along each
+  # Midfield edge. Named for the two Midfield corners the edge joins. The red_far and blue_near
+  # ones are on the Autonomous Line (a pair of lines; click the middle of the pair).
+  midfield_red_far: [-0.2991, 0.2991, 0.0]
+  midfield_red_near: [-0.2991, -0.2991, 0.0]
+  midfield_blue_far: [0.2991, 0.2991, 0.0]
+  midfield_blue_near: [0.2991, -0.2991, 0.0]
   # Goal base centers on the floor (Goal IDs as in scene.yaml).
   goal_R1: [-1.1961, 0.5981, 0.0]
   goal_R2: [-1.1961, -0.5981, 0.0]

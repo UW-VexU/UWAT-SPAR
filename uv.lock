@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = "==3.12.*"
 
 [manifest]
@@ -14,6 +14,7 @@ members = [
     "spar-schema",
     "spar-sim",
     "spar-state",
+    "spar-viz",
     "spar-workspace",
 ]
 
@@ -805,6 +806,7 @@ dependencies = [
     { name = "spar-perception" },
     { name = "spar-sim" },
     { name = "spar-state" },
+    { name = "spar-viz" },
     { name = "typer" },
 ]
 
@@ -818,6 +820,7 @@ requires-dist = [
     { name = "spar-perception", editable = "packages/spar-perception" },
     { name = "spar-sim", editable = "packages/spar-sim" },
     { name = "spar-state", editable = "packages/spar-state" },
+    { name = "spar-viz", editable = "packages/spar-viz" },
     { name = "typer", specifier = ">=0.12" },
 ]
 
@@ -909,6 +912,7 @@ name = "spar-perception"
 version = "0.1.0"
 source = { editable = "packages/spar-perception" }
 dependencies = [
+    { name = "matplotlib" },
     { name = "numpy" },
     { name = "opencv-python-headless" },
     { name = "scipy" },
@@ -920,6 +924,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "matplotlib", specifier = ">=3.11.2" },
     { name = "numpy", specifier = ">=2.5.4" },
     { name = "opencv-python-headless", specifier = ">=5.0.0.93" },
     { name = "scipy", specifier = ">=1.18.1" },
@@ -982,6 +987,27 @@ dependencies = [
 requires-dist = [
     { name = "numpy", specifier = ">=2.5.4" },
     { name = "rapidfuzz", specifier = ">=3.14.6" },
+    { name = "spar-schema", editable = "packages/spar-schema" },
+    { name = "typer", specifier = ">=0.12" },
+]
+
+[[package]]
+name = "spar-viz"
+version = "0.1.0"
+source = { editable = "packages/spar-viz" }
+dependencies = [
+    { name = "numpy" },
+    { name = "opencv-python-headless" },
+    { name = "pyarrow" },
+    { name = "spar-schema" },
+    { name = "typer" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "numpy", specifier = ">=2.5.4" },
+    { name = "opencv-python-headless", specifier = ">=5.0.0.93" },
+    { name = "pyarrow" },
     { name = "spar-schema", editable = "packages/spar-schema" },
     { name = "typer", specifier = ">=0.12" },
 ]

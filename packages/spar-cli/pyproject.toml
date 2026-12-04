@@ -12,6 +12,7 @@ dependencies = [
     "spar-sim",
     "spar-learn",
     "spar-eval",
+    "spar-viz",
     "typer>=0.12",
 ]
 
@@ -24,6 +25,7 @@ spar-gt = { workspace = true }
 spar-sim = { workspace = true }
 spar-learn = { workspace = true }
 spar-eval = { workspace = true }
+spar-viz = { workspace = true }
 
 [project.scripts]
 spar = "spar_cli.main:app"

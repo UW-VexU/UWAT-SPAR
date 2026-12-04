@@ -63,6 +63,57 @@ plane, and would bend the homography.
 This step also gives hand-checked ground truth for testing steps 2 and 3, and it is enough for the
 first QA videos.
 
+**Status (December 3, 2026): done on the five screenshots.**
+
+```bash
+uv run spar perception calib-click frame.jpg --stream <youtube_id>      # click, fit, save
+uv run spar perception calib-fit $SPAR_DATA/calib/<youtube_id>.yaml     # refit after editing
+uv run spar viz overlay $SPAR_DATA/calib/<youtube_id>.yaml frame.jpg    # draw the grid
+```
+
+`calib-click` opens a matplotlib window (the headless OpenCV build has no GUI) with a small field
+map that shows which landmark it wants. Left click places it, right click or `s` skips it, `u`
+goes back, enter finishes. Zoom with the toolbar for precise clicks. `--hold-out` names landmarks
+to leave out of the fit as a check. For a video, `--at <seconds>` takes the frame and
+`--recorded-on` runs the training data cutoff check.
+
+| Frame | Fit landmarks | Fit rms | Held out | Held-out rms |
+|---|---|---|---|---|
+| Screenshot_1 | 8 | 2.3 px | 2 | 5.0 px |
+| Screenshot_2 | 9 | 2.9 px | 3 | 2.2 px |
+| Screenshot_3 | 9 | 2.6 px | 3 | 4.1 px |
+| Screenshot_4 | 11 | 2.6 px | 3 | 4.1 px |
+| Screenshot_5 | 9 | 2.9 px | 3 | 3.5 px |
+
+The clicks are in `tests/fixtures/calib/`, and `scenes/override/tests/test_calibration.py` refits
+them on every test run. Screenshot_4 was read landmark by landmark from zoomed crops. The other
+four started from Screenshot_4's points, shifted by image registration (they are screen captures
+of the same camera, offset by a few pixels), and each point was then checked against its frame,
+with hidden ones dropped. They should be clicked again with `calib-click` by someone at a real
+screen; the held-out numbers above are only as good as these readings.
+
+What the screenshots showed:
+
+- **The grid sits on the tape and walls** across the visible field, including the far wall bottom
+  and the long diagonals out to the edges. Lens distortion is small enough to skip for now
+  (step 4).
+- **The four places where the diagonals meet the Midfield tape are the best landmarks.** They are
+  sharp tape junctions in the middle of the frame. They are in `landmarks.yaml` as
+  `midfield_red_far`, `midfield_red_near`, `midfield_blue_far` and `midfield_blue_near`, halfway
+  along each Midfield edge, and are the inner corners of the Quadrant polygons.
+- **The Autonomous Line is a pair of strands about 6 cm apart.** Click the middle of the pair
+  where it meets the Midfield tape. Clicking one strand put a point 13 px off.
+- **Goal bases:** take the bottom middle of the goal and move up by about a quarter of its width,
+  to the middle of the base. The Midfield Goal clicked this way lands within 1 cm of the field
+  center in the four frames where it shows, and goal R2 within 2 cm of its spot in all five.
+- **The far corners are hidden behind the corner posts** in this view, so the visible bottom of
+  the post is not the corner. The far wall bottom is clear, which makes it a good line for step 3.
+- **The fit drops bad clicks without RANSAC.** OpenCV's RANSAC kept throwing away good goal
+  clicks near the edges, because four-point samples from clicks bunched in the middle extrapolate
+  badly. The click fit is least squares instead. Each click is left out in turn, the one whose
+  removal leaves the best fit is the suspect, and it is dropped if it is more than 12 px from the
+  fit of the others.
+
 ### 2. Goal-based automatic fit
 
 - **`calib/goals.py`:** take the detector's goal boxes, use the bottom middle of each as the goal's

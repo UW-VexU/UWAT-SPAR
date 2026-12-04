@@ -17,9 +17,10 @@ PACKAGES = [
     "spar_sim",
     "spar_learn",
     "spar_eval",
+    "spar_viz",
     "spar_cli",
 ]
-SUBCOMMANDS = ["ingest", "perception", "state", "data", "gt", "sim", "learn", "eval"]
+SUBCOMMANDS = ["ingest", "perception", "state", "data", "gt", "sim", "learn", "eval", "viz"]
 
 
 @pytest.mark.parametrize("name", PACKAGES)
